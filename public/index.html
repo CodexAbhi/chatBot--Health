@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            box-shadow: 0 0 50px rgba(0, 255, 127, 0.1);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(16, 16, 29, 0.9);
+            border-right: 1px solid rgba(0, 255, 127, 0.2);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 255, 127, 0.2);
+        }
+
+        .sidebar-header h2 {
+            color: #00ff7f;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        .connection-status.connected {
+            background: rgba(0, 255, 127, 0.1);
+            color: #00ff7f;
+            border: 1px solid rgba(0, 255, 127, 0.3);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(255, 107, 107, 0.1);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #00ff7f;
+        }
+
+        .status-dot.disconnected {
+            background: #ff6b6b;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .chat-session {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 255, 127, 0.1);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .chat-session:hover {
+            background: rgba(0, 255, 127, 0.1);
+            border-color: rgba(0, 255, 127, 0.3);
+        }
+
+        .chat-session.active {
+            background: rgba(0, 255, 127, 0.2);
+            border-color: #00ff7f;
+        }
+
+        .session-title {
+            font-size: 14px;
+            color: #e0e0e0;
+            margin-bottom: 5px;
+        }
+
+        .session-date {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .new-chat-btn {
+            margin: 20px;
+            padding: 12px;
+            background: linear-gradient(135deg, #00ff7f 0%, #00cc64 100%);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 127, 0.3);
+        }
+
+        .new-chat-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(26, 26, 46, 0.7);
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 255, 127, 0.2);
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            color: #00ff7f;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.assistant {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            line-height: 1.5;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #00ff7f 0%, #00cc64 100%);
+            color: #000;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.assistant .message-content {
+            background: rgba(255, 255, 255, 0.05);
+            color: #e0e0e0;
+            border: 1px solid rgba(0, 255, 127, 0.2);
+            border-bottom-left-radius: 5px;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            border-top: 1px solid rgba(0, 255, 127, 0.2);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 127, 0.3);
+            border-radius: 12px;
+            color: #e0e0e0;
+            font-size: 14px;
+            resize: none;
+            min-height: 50px;
+            max-height: 150px;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #00ff7f;
+            box-shadow: 0 0 15px rgba(0, 255, 127, 0.2);
+        }
+
+        .send-btn {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #00ff7f 0%, #00cc64 100%);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 127, 0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #888;
+        }
+
+        .loading-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .loading-dots span {
+            width: 6px;
+            height: 6px;
+            background: #00ff7f;
+            border-radius: 50%;
+            animation: bounce 1.4s ease-in-out infinite both;
+        }
+
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+            } 40% {
+                transform: scale(1);
+            }
+        }
+
+        .error-message {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .disclaimer {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            color: #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 127, 0.5);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 127, 0.7);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 250px;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>🏥 Healthcare Assistant</h2>
+                <div class="connection-status" id="connectionStatus">
+                    <div class="status-dot"></div>
+                    <span>Connecting to server...</span>
+                </div>
+            </div>
+            
+            <div class="chat-history" id="chatHistory">
+                <!-- Chat sessions will be populated here -->
+            </div>
+            
+            <button class="new-chat-btn" id="newChatBtn" disabled>+ New Conversation</button>
+        </div>
+
+        <div class="main-chat">
+            <div class="chat-header">
+                <h1>🩺 Healthcare Assistant</h1>
+                <p>AI-powered medical guidance and health information</p>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="disclaimer">
+                    ⚠️ <strong>Medical Disclaimer:</strong> This AI assistant provides general health information and should not replace professional medical advice, diagnosis, or treatment. Always consult with qualified healthcare professionals for medical concerns.
+                </div>
+                
+                <div class="message assistant">
+                    <div class="message-content">
+                        Hello! I'm your healthcare assistant. I can help you with general health questions, symptoms analysis, wellness tips, and medical information. Please remember that I'm here to provide guidance, but you should always consult with healthcare professionals for serious medical concerns. How can I help you today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <textarea class="chat-input" id="chatInput" placeholder="Ask me about your health concerns, symptoms, or general medical questions..." rows="1" disabled></textarea>
+                    <button class="send-btn" id="sendBtn" disabled>Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class HealthcareChatbot {
+            constructor() {
+                this.currentSessionId = null;
+                this.chatSessions = this.loadChatSessions();
+                this.serverUrl = 'http://localhost:3001';
+                this.isConnected = false;
+                this.initializeElements();
+                this.bindEvents();
+                this.checkServerConnection();
+                this.loadCurrentSession();
+            }
+
+            initializeElements() {
+                this.connectionStatus = document.getElementById('connectionStatus');
+                this.chatHistory = document.getElementById('chatHistory');
+                this.newChatBtn = document.getElementById('newChatBtn');
+                this.chatMessages = document.getElementById('chatMessages');
+                this.chatInput = document.getElementById('chatInput');
+                this.sendBtn = document.getElementById('sendBtn');
+            }
+
+            bindEvents() {
+                this.newChatBtn.addEventListener('click', () => {
+                    this.startNewChat();
+                });
+
+                this.sendBtn.addEventListener('click', () => {
+                    this.sendMessage();
+                });
+
+                this.chatInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+
+                this.chatInput.addEventListener('input', () => {
+                    this.autoResize();
+                });
+            }
+
+            async checkServerConnection() {
+                try {
+                    const response = await fetch(`${this.serverUrl}/health`);
+                    if (response.ok) {
+                        this.setConnectionStatus(true);
+                    } else {
+                        throw new Error('Server responded with error');
+                    }
+                } catch (error) {
+                    this.setConnectionStatus(false);
+                    setTimeout(() => this.checkServerConnection(), 5000); // Retry every 5 seconds
+                }
+            }
+
+            setConnectionStatus(connected) {
+                this.isConnected = connected;
+                const statusElement = this.connectionStatus;
+                const dot = statusElement.querySelector('.status-dot');
+                const text = statusElement.querySelector('span');
+
+                if (connected) {
+                    statusElement.className = 'connection-status connected';
+                    dot.className = 'status-dot connected';
+                    text.textContent = 'Server connected';
+                    this.newChatBtn.disabled = false;
+                    this.chatInput.disabled = false;
+                    this.sendBtn.disabled = false;
+                } else {
+                    statusElement.className = 'connection-status disconnected';
+                    dot.className = 'status-dot disconnected';
+                    text.textContent = 'Server disconnected';
+                    this.newChatBtn.disabled = true;
+                    this.chatInput.disabled = true;
+                    this.sendBtn.disabled = true;
+                }
+            }
+
+            autoResize() {
+                this.chatInput.style.height = 'auto';
+                this.chatInput.style.height = Math.min(this.chatInput.scrollHeight, 150) + 'px';
+            }
+
+            loadChatSessions() {
+                const sessions = localStorage.getItem('healthcare_chat_sessions');
+                return sessions ? JSON.parse(sessions) : {};
+            }
+
+            saveChatSessions() {
+                localStorage.setItem('healthcare_chat_sessions', JSON.stringify(this.chatSessions));
+            }
+
+            generateSessionId() {
+                return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            startNewChat() {
+                if (!this.isConnected) return;
+
+                this.currentSessionId = this.generateSessionId();
+                const now = new Date();
+                
+                this.chatSessions[this.currentSessionId] = {
+                    id: this.currentSessionId,
+                    title: 'New Health Consultation',
+                    date: now.toISOString(),
+                    messages: []
+                };
+
+                this.saveChatSessions();
+                this.renderChatHistory();
+                this.clearChatMessages();
+                this.addWelcomeMessage();
+            }
+
+            loadCurrentSession() {
+                const sessionIds = Object.keys(this.chatSessions);
+                if (sessionIds.length === 0) {
+                    // Don't start new chat automatically if server is not connected
+                    if (this.isConnected) {
+                        this.startNewChat();
+                    }
+                } else {
+                    this.currentSessionId = sessionIds[sessionIds.length - 1];
+                    this.renderChatHistory();
+                    this.renderCurrentSession();
+                }
+            }
+
+            renderChatHistory() {
+                const sessions = Object.values(this.chatSessions).sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                this.chatHistory.innerHTML = sessions.map(session => {
+                    const date = new Date(session.date).toLocaleDateString();
+                    const isActive = session.id === this.currentSessionId ? 'active' : '';
+                    
+                    return `
+                        <div class="chat-session ${isActive}" data-session-id="${session.id}">
+                            <div class="session-title">${session.title}</div>
+                            <div class="session-date">${date}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Add click handlers
+                this.chatHistory.querySelectorAll('.chat-session').forEach(session => {
+                    session.addEventListener('click', () => {
+                        const sessionId = session.dataset.sessionId;
+                        this.loadSession(sessionId);
+                    });
+                });
+            }
+
+            loadSession(sessionId) {
+                this.currentSessionId = sessionId;
+                this.renderChatHistory();
+                this.renderCurrentSession();
+            }
+
+            renderCurrentSession() {
+                this.clearChatMessages();
+                
+                if (this.currentSessionId && this.chatSessions[this.currentSessionId]) {
+                    const session = this.chatSessions[this.currentSessionId];
+                    
+                    if (session.messages.length === 0) {
+                        this.addWelcomeMessage();
+                    } else {
+                        session.messages.forEach(message => {
+                            this.displayMessage(message.content, message.role, false);
+                        });
+                    }
+                }
+                
+                this.scrollToBottom();
+            }
+
+            clearChatMessages() {
+                this.chatMessages.innerHTML = `
+                    <div class="disclaimer">
+                        ⚠️ <strong>Medical Disclaimer:</strong> This AI assistant provides general health information and should not replace professional medical advice, diagnosis, or treatment. Always consult with qualified healthcare professionals for medical concerns.
+                    </div>
+                `;
+            }
+
+            addWelcomeMessage() {
+                const welcomeMessage = "Hello! I'm your healthcare assistant. I can help you with general health questions, symptoms analysis, wellness tips, and medical information. Please remember that I'm here to provide guidance, but you should always consult with healthcare professionals for serious medical concerns. How can I help you today?";
+                this.displayMessage(welcomeMessage, 'assistant', false);
+            }
+
+            async sendMessage() {
+                const message = this.chatInput.value.trim();
+                if (!message || !this.isConnected) {
+                    return;
+                }
+
+                this.displayMessage(message, 'user');
+                this.chatInput.value = '';
+                this.autoResize();
+                
+                // Save user message
+                this.saveMessage(message, 'user');
+                
+                // Update session title if it's the first message
+                if (this.chatSessions[this.currentSessionId].messages.length === 1) {
+                    this.chatSessions[this.currentSessionId].title = message.length > 50 ? message.substring(0, 50) + '...' : message;
+                    this.saveChatSessions();
+                    this.renderChatHistory();
+                }
+
+                this.sendBtn.disabled = true;
+                this.showTyping();
+
+                try {
+                    const response = await this.callServerAPI(message);
+                    this.hideTyping();
+                    this.displayMessage(response, 'assistant');
+                    this.saveMessage(response, 'assistant');
+                } catch (error) {
+                    this.hideTyping();
+                    this.showError('Failed to get response from server. Please try again.');
+                    console.error('Error:', error);
+                } finally {
+                    this.sendBtn.disabled = false;
+                }
+            }
+
+            async callServerAPI(message) {
+                const session = this.chatSessions[this.currentSessionId];
+                const conversationHistory = session.messages.map(msg => ({
+                    role: msg.role,
+                    content: msg.content
+                }));
+
+                const response = await fetch(`${this.serverUrl}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message,
+                        history: conversationHistory
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                return data.response;
+            }
+
+            displayMessage(content, role, animate = true) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${role}`;
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = content;
+                
+                messageDiv.appendChild(contentDiv);
+                this.chatMessages.appendChild(messageDiv);
+                
+                if (animate) {
+                    setTimeout(() => messageDiv.style.opacity = '1', 10);
+                }
+                
+                this.scrollToBottom();
+            }
+
+            showTyping() {
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'message assistant loading';
+                typingDiv.id = 'typing-indicator';
+                
+                typingDiv.innerHTML = `
+                    <div class="message-content">
+                        <div class="loading">
+                            <span>Analyzing</span>
+                            <div class="loading-dots">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                this.chatMessages.appendChild(typingDiv);
+                this.scrollToBottom();
+            }
+
+            hideTyping() {
+                const typingDiv = document.getElementById('typing-indicator');
+                if (typingDiv) {
+                    typingDiv.remove();
+                }
+            }
+
+            showError(message) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.textContent = message;
+                
+                this.chatMessages.appendChild(errorDiv);
+                this.scrollToBottom();
+                
+                setTimeout(() => errorDiv.remove(), 5000);
+            }
+
+            saveMessage(content, role) {
+                if (this.currentSessionId && this.chatSessions[this.currentSessionId]) {
+                    this.chatSessions[this.currentSessionId].messages.push({
+                        content,
+                        role,
+                        timestamp: new Date().toISOString()
+                    });
+                    this.saveChatSessions();
+                }
+            }
+
+            scrollToBottom() {
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+        }
+
+        // Initialize the chatbot when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new HealthcareChatbot();
+        });
+    </script>
+</body>
+</html>
